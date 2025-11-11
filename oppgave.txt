@@ -1,0 +1,9 @@
+Beskrivelse:
+Målet er å lage en løsning som kan foreslå riktig regnskapskonto for en utgift basert på innholdet i vedlagte kvitteringer.
+Dette er et forenklet eksempel på funksjonalitet som brukes i systemet vårt i dag.
+
+Du skal lage en løsning som kan prosessere vedlagte filer og returnere et forslag til regnskapskonto for hver utgift.
+
+Vedlagt finner du en .zip med bilder/pdf av kvitteringer, samt en .csv med aktuell kontoplan.
+
+Vi har også en "gpt 5 mini"- og en "mistral-document-ai-2505"-instans som kan brukes til hjelp om ønskelig. (se gpt5-mini.md og mistral-document-ai-2505.md)

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Local OCR & NLP Pipeline</title>
+  <style>
+    :root {
+      --bg: #0b1020; --card: #11162a; --ink: #e7ebf3; --muted: #9aa4bd; --accent: #5b8cff;
+      --border: #1a2240; --ok: #1fb973; --warn: #f7b500; --danger: #ff5d5d;
+    }
+    html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+    .container { max-width: 980px; margin: 32px auto; padding: 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); padding: 18px; margin-bottom: 18px; }
+    h1 { font-size: 24px; margin: 0 0 12px; letter-spacing: .3px; }
+    h2 { font-size: 16px; margin: 0 0 12px; font-weight: 600; color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grow { flex: 1 1 auto; }
+    .btn { appearance: none; border: 1px solid var(--border); background: #0e1430; color: var(--ink); padding: 10px 14px; border-radius: 12px; cursor: pointer; transition: transform .05s ease, background .2s ease, border-color .2s ease; font-weight: 600; letter-spacing: .2px; }
+    .btn:hover { background: #141b3e; }
+    .btn:active { transform: translateY(1px); }
+    .btn.toggle { opacity: .9; }
+    .btn.toggle.selected { outline: 2px solid var(--accent); outline-offset: 2px; background: #0b1440; }
+    .btn.exec { background: var(--accent); border-color: #4c76d6; color: white; }
+    .btn.exec:hover { filter: brightness(1.05); }
+    .btn.full { width: 100%; }
+    .tag { font-size: 12px; color: var(--muted); }
+    textarea { width: 100%; min-height: 110px; resize: vertical; background: #0b1130; color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .stack { display: grid; gap: 8px; }
+    .spacer { height: 6px; }
+    .spacerL { height: 30px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .pill { font-size: 12px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) { .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>OCR & NLP Pipeline</h1>
+      <div class="toolbar">
+      </div>
+    </div>
+
+    <!-- OCR Section -->
+    <div class="card">
+      <h2>1) Choose OCR Engine</h2>
+       <div class="stack">
+        <label class="tag">Input file (JPG / PNG / PDF)</label>
+        <input type="file" id="file-input"
+                accept=".jpg,.jpeg,.png,.pdf,image/*,application/pdf">
+        <span class="tag" id="file-status">No file selected</span>
+      </div>
+      <div class="spacerL"></div>
+
+      <div class="row" id="ocr-toggles">
+        <button class="btn toggle" data-group="ocr" data-value="pytesseract">PyTesseract</button>
+        <button class="btn toggle" data-group="ocr" data-value="paddleocr">PaddleOCR</button>
+        <button class="btn toggle" data-group="ocr" data-value="mistral">Mistral</button>
+        <span class="grow"></span>
+        <button class="btn exec" id="btn-ocr-exec">Execute OCR</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="stack">
+        <label class="tag">OCR Output</label>
+        <textarea id="ocr-output" placeholder="OCR output will appear here…"></textarea>
+      </div>
+    </div>
+
+    <!-- Cleanup Section -->
+    <div class="card">
+      <h2>2) OCR Cleanup</h2>
+      <div class="row" id="cleanup-toggles">
+        <button class="btn toggle" data-group="cleanup" data-value="on">OCR Cleanup On</button>
+        <button class="btn toggle" data-group="cleanup" data-value="off">OCR Cleanup Off</button>
+        <span class="grow"></span>
+        <button class="btn exec" id="btn-cleanup-exec">Execute Cleanup</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="stack">
+        <label class="tag">Cleanup Output</label>
+        <textarea id="cleanup-output" placeholder="Cleanup output will appear here…"></textarea>
+      </div>
+    </div>
+
+    <!-- NLP Section -->
+    <div class="card">
+      <h2>3) Choose NLP</h2>
+      <div class="row" id="nlp-toggles">
+        <button class="btn toggle" data-group="nlp" data-value="tfidf">TF‑IDF</button>
+        <button class="btn toggle" data-group="nlp" data-value="zero-shot">zero‑shot‑classification</button>
+        <button class="btn toggle" data-group="nlp" data-value="gpt-5-mini">GPT‑5‑mini</button>
+        <span class="grow"></span>
+        <button class="btn exec" id="btn-nlp-exec">Execute NLP</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="stack">
+        <label class="tag">NLP Output</label>
+        <textarea id="nlp-output" placeholder="NLP output will appear here…"></textarea>
+      </div>
+    </div>
+
+    <!-- Execute All -->
+    <div class="card">
+      <div class="grid">
+        <div>
+          <h2>4) Execute All</h2>
+          <p class="tag">Runs OCR → (optional) Cleanup → NLP using your toggles</p>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:flex-end; gap:10px;">
+          <button class="btn exec full" id="btn-all">Execute All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // --- Simple toggle behavior (radio‑style per group) ---
+  const state = {
+    ocr: 'pytesseract',
+    cleanup: 'off',
+    nlp: 'tfidf',
+    fileId: null,
+  };
+
+  function updateSelected(group) {
+    document.querySelectorAll(`[data-group="${group}"]`).forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.value === state[group]);
+    });
+  }
+
+  document.querySelectorAll('.btn.toggle').forEach(btn => {
+    const group = btn.dataset.group;
+    const value = btn.dataset.value;
+    if (!state[group]) state[group] = value; // default first
+    btn.addEventListener('click', () => {
+      state[group] = value;
+      updateSelected(group);
+    });
+  });
+  updateSelected('ocr'); updateSelected('cleanup'); updateSelected('nlp');
+
+  // --- Helpers ---
+  async function postJSON(url, data) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data || {})
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+  function setText(id, text) { document.getElementById(id).value = text || ''; }
+  function getText(id) { return document.getElementById(id).value || ''; }
+
+  const fileInput = document.getElementById("file-input");
+  const fileStatus = document.getElementById("file-status");
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+    if (!file) {
+      fileStatus.textContent = "No file selected";
+      state.fileId = null;
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("file", file);
+    fileStatus.textContent = "Uploading…";
+
+    try {
+      const res = await fetch("/upload_file", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+
+      state.fileId = data.file_id;
+      fileStatus.textContent = "Selected: " + data.filename;
+    } catch (e) {
+      state.fileId = null;
+      fileStatus.textContent = "Upload error: " + e.message;
+    }
+  });
+
+  // --- OCR Execute ---
+  document.getElementById('btn-ocr-exec').addEventListener('click', async () => {
+    if (!state.fileId) {
+      setText('ocr-output', "Please upload a JPG/PDF file first.");
+      return;
+    }
+
+    const btn = document.getElementById('btn-ocr-exec');
+    btn.disabled = true;
+    setText('ocr-output', 'Running OCR…');  // <-- visual feedback
+
+    try {
+      const { output } = await postJSON('/run_ocr', {
+        engine: state.ocr,
+        file_id: state.fileId,
+      });
+      setText('ocr-output', output);
+    } catch (e) {
+      setText('ocr-output', `Error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- Cleanup Execute ---
+  document.getElementById('btn-cleanup-exec').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-cleanup-exec');
+    btn.disabled = true;
+    setText('cleanup-output', 'Running cleanup…');  // <-- here
+
+    try {
+      const input = getText('ocr-output');
+      const enabled = state.cleanup === 'on';
+      const { output } = await postJSON('/cleanup', { enabled, input });
+      setText('cleanup-output', output);
+    } catch (e) {
+      setText('cleanup-output', `Error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- NLP Execute ---
+  document.getElementById('btn-nlp-exec').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-nlp-exec');
+    btn.disabled = true;
+    setText('nlp-output', 'Running NLP…');  // <-- here
+
+    try {
+      const input = getText('cleanup-output') || getText('ocr-output');
+      const { output } = await postJSON('/classify', { model: state.nlp, input });
+      setText('nlp-output', output);
+    } catch (e) {
+      setText('nlp-output', `Error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- Execute All ---
+  document.getElementById('btn-all').addEventListener('click', async () => {
+    if (!state.fileId) {
+      alert("Please upload a JPG/PDF file first.");
+      return;
+    }
+
+    const btn = document.getElementById('btn-all');
+    btn.disabled = true;
+
+    // Visual feedback in all stages
+    setText('ocr-output', 'Running OCR…');
+    setText('cleanup-output', state.cleanup === 'on'
+      ? 'Waiting for OCR…'
+      : '(cleanup disabled)');
+    setText('nlp-output', 'Waiting for previous steps…');
+
+    try {
+      const { ocr, cleanup, nlp } = state;
+      const { ocr_out, cleanup_out, nlp_out } = await postJSON('/execute_all', {
+        ocr,
+        cleanup,
+        nlp,
+        file_id: state.fileId,
+      });
+
+      setText('ocr-output', ocr_out);
+      setText('cleanup-output', cleanup_out);
+      setText('nlp-output', nlp_out);
+    } catch (e) {
+      alert(`Execute All failed: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
